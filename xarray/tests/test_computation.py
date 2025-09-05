@@ -1929,6 +1929,26 @@ def test_where_attrs() -> None:
     assert_identical(expected, actual)
 
 
+def test_where_attrs_scalar() -> None:
+    """Test xr.where with scalar arguments and keep_attrs=True.
+    
+    Regression test for issue where keep_attrs=True with scalar arguments
+    caused IndexError: list index out of range.
+    """
+    cond = xr.DataArray([True, False, True], dims="x")
+    # Both x and y are scalars - should not raise IndexError
+    actual = xr.where(cond, 1, 0, keep_attrs=True)
+    expected = xr.DataArray([1, 0, 1], dims="x")
+    assert_identical(expected, actual)
+    
+    # Mixed case: one DataArray with attrs, one scalar
+    cond2 = xr.DataArray([True, False, True], dims="y")
+    x_with_attrs = xr.DataArray([1, 2, 3], dims="y", attrs={"attr": "x"})
+    actual = xr.where(cond2, x_with_attrs, 0, keep_attrs=True)
+    expected = xr.DataArray([1, 0, 3], dims="y", attrs={"attr": "x"})
+    assert_identical(expected, actual)
+
+
 @pytest.mark.parametrize("use_dask", [True, False])
 @pytest.mark.parametrize("use_datetime", [True, False])
 def test_polyval(use_dask, use_datetime) -> None:
